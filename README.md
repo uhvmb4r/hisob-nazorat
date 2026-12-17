@@ -59,6 +59,18 @@ npm run build:web
 Результат лежит в `web/dist/` (`index.html`, `app.js`, `app.css`). Для локальной проверки без интернета:
 `node web/build.mjs --local-sqljs` кладёт копию sql.js рядом.
 
+## Публикация на Netlify
+
+Браузерная версия — статический сайт; `netlify.toml` уже настроен (сборка `npm run build:web`, каталог
+`web/dist`, Node 22). Заголовки безопасности и `noindex` — в `web/_headers`.
+
+- **Из GitHub (обновляется при каждом push):** Netlify → Add new site → Import an existing project →
+  GitHub → `hisob-nazorat` → Deploy. Настройки сборки подставятся из `netlify.toml`.
+- **Без GitHub:** `npm run build:web` и перетащить папку `web/dist` на https://app.netlify.com/drop.
+
+На Netlify данные демо хранятся только в браузере посетителя (localStorage), сервера и общей базы нет.
+Сайт открыт всем, у кого есть ссылка: только вымышленные данные, баннер «Демо» на каждом экране.
+
 ## Тестовые аккаунты (без пароля, только локально)
 
 | Кто | Роль | Фирма | Компании |

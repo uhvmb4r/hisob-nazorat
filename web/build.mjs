@@ -59,4 +59,6 @@ fs.writeFileSync(
   path.join(out, "index.html"),
   process.argv.includes("--local-sqljs") ? html.replace(/<script src="https:\/\/cdn\.jsdelivr\.net[^"]+"><\/script>/, '<script src="sql-asm.js"></script>') : html,
 );
+// Заголовки безопасности для статического хостинга (Netlify читает _headers из каталога публикации).
+fs.copyFileSync(r("web/_headers"), path.join(out, "_headers"));
 for (const f of fs.readdirSync(out)) console.log(`${f}\t${(fs.statSync(path.join(out, f)).size / 1024).toFixed(0)} KB`);

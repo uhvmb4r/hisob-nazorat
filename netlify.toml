@@ -1,0 +1,7 @@
+# Демо на Netlify: статическая браузерная версия (web/dist). Данные — только в браузере посетителя.
+[build]
+  command = "npm run build:web"
+  publish = "web/dist"
+
+[build.environment]
+  NODE_VERSION = "22"
