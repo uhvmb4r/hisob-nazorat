@@ -123,7 +123,24 @@ Settings (environment variables):
 - It does not accept files or client documents, does not work in groups, never writes to clients itself.
 - Each person sees only what they see in the web app (same permission checks).
 
-### Set it up (once)
+### Easiest: on your own Windows computer (double-click)
+1. Install **Node.js 22 LTS** from https://nodejs.org (the big green button; keep the default options).
+2. Download the project: on https://github.com/uhvmb4r/hisob-nazorat press the green **Code** button →
+   **Download ZIP**, then unzip it (for example to `Documents\hisob-nazorat`). If you use Git instead:
+   `git clone https://github.com/uhvmb4r/hisob-nazorat.git`.
+3. In Telegram open **@BotFather** → `/newbot` → pick a name and a username ending in `bot` → copy the **token**.
+4. In the project folder double-click **`start-windows.bat`**. The first run installs packages and builds the app
+   (a few minutes), then asks for the token once and saves it in `data\telegram-token.txt`
+   (this folder is never uploaded to GitHub; delete the file to enter a new token).
+5. Two windows open ("Telegram bot" and "web app") and the browser opens http://localhost:3000.
+   Sign in → **Telegram** (under your name) → «Получить код» → send `/start CODE` to your bot → try `/today`.
+
+Keep both windows open: the bot answers only while the computer is on and awake. To start again later,
+double-click `start-windows.bat` again. After downloading a newer version, delete the `.next` folder once so the
+script rebuilds the app. Other people on the same Wi-Fi can open `http://YOUR-PC-IP:3000` if Windows Firewall allows
+Node.js on private networks.
+
+### Set it up manually (any computer or server)
 1. In Telegram open **@BotFather** → `/newbot` → choose a name and a username ending in `bot`.
    BotFather gives you a **token** like `123456789:AA...`. Keep it secret: anyone with it controls the bot.
 2. On the computer or server where the **server version** runs (same `HISOB_DATA_DIR`), start the bot:
@@ -235,6 +252,10 @@ Main folders:
 | Port 3000 busy | `npm start -- -p 3001` |
 | Demo data looks wrong | `npm run db:reset` (server) or «Сбросить демо» at the bottom (browser) |
 | Bot: `TELEGRAM_BOT_TOKEN не похож на токен` | copy the full token from @BotFather |
+| Windows: `npm is not recognized` | Node.js is not installed yet, or close and reopen the window after installing it |
+| Windows: the bot window shows `401` / `Unauthorized` | the token is wrong or revoked: delete `data\telegram-token.txt`, run `start-windows.bat`, paste a fresh token |
+| Windows: the web window says `EADDRINUSE` | it is already running in another window; close the old windows and start again |
+| Windows: a window closes or the script stops with "Something went wrong" | copy the text from the window and send it to Claude |
 | Bot says "code invalid" | get a new code; each works once for 10 minutes |
 | Bot shows no data | the bot and the web app must use the same `HISOB_DATA_DIR` |
 | GitHub Pages workflow: "Ensure GitHub Pages has been enabled" | §6: enable Pages (public repo or paid plan) |

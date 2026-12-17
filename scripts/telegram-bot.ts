@@ -15,7 +15,7 @@ import { handleUpdate, sendDueDigests } from "../src/lib/telegram/bot";
 import { makeTelegramApi } from "../src/lib/telegram/api";
 import { DB_FILE } from "./db-path";
 
-const token = process.env.TELEGRAM_BOT_TOKEN ?? "";
+const token = (process.env.TELEGRAM_BOT_TOKEN ?? "").trim();
 if (!token) {
   console.error("Нужен TELEGRAM_BOT_TOKEN (создайте бота у @BotFather). См. docs/INSTRUCTIONS.md");
   process.exit(1);

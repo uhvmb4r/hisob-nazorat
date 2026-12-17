@@ -11,7 +11,7 @@ export function openDb(file: string): DB {
   if (file !== ":memory:") fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
   db.exec("PRAGMA foreign_keys = ON;");
-  if (file !== ":memory:") db.exec("PRAGMA journal_mode = WAL;");
+  if (file !== ":memory:") db.exec("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;");
   return db;
 }
 
