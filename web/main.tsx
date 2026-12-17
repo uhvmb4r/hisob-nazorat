@@ -14,6 +14,7 @@ import HelpPage from "@/app/help/page";
 import AssistantPage from "@/app/assistant/page";
 import ImportsPage from "@/app/imports/page";
 import ImportPage from "@/app/imports/[id]/page";
+import TelegramPage from "@/app/telegram/page";
 import NotFound from "@/app/not-found";
 import { currentPath, navigate, startRouter, subscribe } from "./router";
 import { NotFoundSignal, RedirectSignal } from "./shims/navigation";
@@ -32,6 +33,7 @@ async function routePage(pathname: string, sp: SP) {
   if (pathname === "/help") return HelpPage();
   if (pathname === "/assistant") return AssistantPage({ searchParams });
   if (pathname === "/imports") return ImportsPage({ searchParams });
+  if (pathname === "/telegram") return TelegramPage({ searchParams });
   const imp = /^\/imports\/([^/]+)$/.exec(pathname);
   if (imp) return ImportPage({ params: Promise.resolve({ id: imp[1] }), searchParams });
   const m = /^\/tasks\/([^/]+)$/.exec(pathname);

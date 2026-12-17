@@ -8,6 +8,7 @@ import { cookies, headers } from "next/headers";
 import { clearSession, getDb, requireCtx, setSession } from "@/lib/server";
 import { one } from "@/lib/db";
 import * as s from "@/lib/services";
+import { createLinkCode, unlink } from "@/lib/telegram/link";
 import * as wk from "@/lib/assistant/work";
 import { IMPORT_FIELDS, type ImportKind, type Mapping } from "@/lib/imports";
 
@@ -239,4 +240,15 @@ export async function applySuggestionAction(f: FormData) {
 
 export async function applySafeSuggestionsAction(f: FormData) {
   await act(f, (c) => wk.applySafeSuggestions(c));
+}
+
+// ---- Telegram-агент
+
+
+export async function telegramCodeAction(f: FormData) {
+  await act(f, (c) => createLinkCode(c).code, { to: (code) => `/telegram?code=${code}` });
+}
+
+export async function telegramUnlinkAction(f: FormData) {
+  await act(f, (c) => unlink(c));
 }

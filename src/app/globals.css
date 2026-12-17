@@ -324,3 +324,10 @@ details > summary { cursor: pointer; color: var(--accent); font-weight: 500; fon
 table.preview td, table.preview th { font-size: 0.82rem; white-space: nowrap; }
 table.preview .mapped { background: var(--accent-soft); }
 .result { margin: 6px 0 8px; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 3px; }
+
+/* ---- Telegram ---- */
+.tg-code { border: 1px dashed var(--accent); background: var(--accent-soft); border-radius: 8px; padding: 12px 14px; margin: 10px 0; }
+.tg-code p { margin: 0 0 6px; }
+.tg-code-value { display: inline-block; font-size: 1.25rem; font-weight: 700; letter-spacing: 0.06em; background: #fff; padding: 6px 10px; border-radius: 6px; user-select: all; }
+.steps { padding-left: 1.2rem; display: flex; flex-direction: column; gap: 4px; margin-top: 12px; }
+.who-links { display: flex; gap: 8px; font-size: 0.8rem; }

@@ -46,3 +46,5 @@ export const applyProposalAction = wrap(real.applyProposalAction);
 export const dismissProposalAction = wrap(real.dismissProposalAction);
 export const applySuggestionAction = wrap(real.applySuggestionAction);
 export const applySafeSuggestionsAction = wrap(real.applySafeSuggestionsAction);
+export const telegramCodeAction = wrap(real.telegramCodeAction);
+export const telegramUnlinkAction = wrap(real.telegramUnlinkAction);

@@ -204,4 +204,29 @@ CREATE TABLE assistant_proposals (
 CREATE INDEX idx_proposals_task ON assistant_proposals(task_id, status);
 `,
   },
+  {
+    id: "003_telegram",
+    sql: `
+-- Привязка чата Telegram к сотруднику фирмы. Бот действует с правами этого сотрудника.
+CREATE TABLE telegram_links (
+  chat_id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id),
+  workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+  lang TEXT NOT NULL DEFAULT 'ru' CHECK (lang IN ('ru', 'uz')),
+  digest INTEGER NOT NULL DEFAULT 1 CHECK (digest IN (0, 1)),
+  last_digest_on TEXT,
+  linked_at TEXT NOT NULL,
+  UNIQUE (user_id, workspace_id)
+);
+
+-- Одноразовые коды привязки (хранится только хеш), живут 10 минут.
+CREATE TABLE telegram_link_codes (
+  code_hash TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id),
+  workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+  expires_at TEXT NOT NULL,
+  used_at TEXT
+);
+`,
+  },
 ];

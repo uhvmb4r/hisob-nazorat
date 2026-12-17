@@ -91,6 +91,10 @@ function auditCore(a: AuditRow, t: Translator): string {
       return t("audit.import.uploaded", { file: str(d.file), rows: str(d.rows) });
     case "import.processed":
       return t("audit.import.processed", { file: str(d.file), matched: str(d.matched), ticked: str(d.ticked), proposals: str(d.proposals) });
+    case "telegram.code":
+    case "telegram.linked":
+    case "telegram.unlinked":
+      return t(`audit.${a.action}`);
     default:
       return t("audit.unknown", { action: a.action });
   }

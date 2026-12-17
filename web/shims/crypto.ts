@@ -7,4 +7,10 @@ export function randomUUID(): string {
   const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
-export default { randomUUID };
+/** Привязка Telegram работает только в серверной версии: в браузере эти функции не нужны. */
+const serverOnly = (name: string) => () => {
+  throw new Error(`${name} недоступна в браузерной версии`);
+};
+export const createHash = serverOnly("createHash");
+export const randomBytes = serverOnly("randomBytes");
+export default { randomUUID, createHash, randomBytes };

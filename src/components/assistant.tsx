@@ -5,17 +5,10 @@ import type { TaskView } from "@/lib/services";
 import { formatDate, formatPeriod } from "@/lib/time";
 import { applyProposalAction, applySuggestionAction, dismissProposalAction } from "@/app/actions";
 import { Hidden, StatusBadge } from "./ui";
+import { clientDraft } from "@/lib/assistant/drafts";
 
-/** Черновик письма клиенту. Ассистент ничего не отправляет — текст копирует бухгалтер. */
-export function clientDraft(t: Translator, task: TaskView, missing: string[], reminder = false): string {
-  const items = missing.length ? missing.map((k) => `— ${t(`draft.item.${k}`)}`).join("\n") : `— ${task.waiting_note ?? ""}`;
-  return t(reminder ? "draft.reminder" : "draft.request", {
-    company: task.company_name,
-    period: formatPeriod(task.period_code, t.lang),
-    form: task.form_label,
-    items,
-  });
-}
+export { clientDraft };
+
 
 function TaskLine({ task, t, showTask }: { task: TaskView; t: Translator; showTask: boolean }) {
   if (!showTask) return null;

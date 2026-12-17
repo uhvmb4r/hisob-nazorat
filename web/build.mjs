@@ -47,7 +47,8 @@ await esbuild.build({
   outdir: out,
   jsx: "automatic",
   tsconfig: r("tsconfig.json"),
-  define: { "process.env.NODE_ENV": '"production"' },
+  // HISOB_STATIC: браузерная версия без сервера (страницы прячут то, что требует сервера, — например, Telegram).
+  define: { "process.env.NODE_ENV": '"production"', "process.env.HISOB_STATIC": '"1"' },
   plugins: [browserShims],
   logLevel: "warning",
 });

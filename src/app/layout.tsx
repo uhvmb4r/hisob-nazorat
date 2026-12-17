@@ -56,6 +56,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   <span>
                     {t(`role.${session.me.role}`)} · {session.me.workspaceName}
                   </span>
+                  <span className="who-links">
+                    <a href="/telegram">Telegram</a>
+                  </span>
                 </div>
                 <form action={logout}>
                   <button className="btn-ghost">{t("nav.logout")}</button>

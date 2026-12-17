@@ -10,7 +10,7 @@ export const subscribe = (fn: () => void) => (listeners.add(fn), () => listeners
 
 const NAMES: Record<string, string> = {
   "/": "queue", "/companies": "companies", "/rules": "rules", "/help": "help", "/login": "login",
-  "/assistant": "assistant", "/imports": "imports",
+  "/assistant": "assistant", "/imports": "imports", "/telegram": "telegram",
 };
 
 export function pathToHash(p: string): string {
