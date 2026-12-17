@@ -109,3 +109,17 @@ export function resolveOfficialDue(
   if (missing.length || !rule) return { date: null, missing };
   return { date: addDays(period.end, rule.deadline_days_after_period_end), missing };
 }
+
+/** Ключи пунктов чек-листа, которые ассистент может отметить по данным из 1С. */
+export const AUTO_KEYS = ["bank_statement", "primary_docs", "reconciled", "report_prepared", "period_closed"] as const;
+export type AutoKey = (typeof AUTO_KEYS)[number];
+
+export function inferAutoKey(text: string): AutoKey | null {
+  const t = text.toLowerCase();
+  if (/выписк|koʻchirma|ko'chirma|ko‘chirma|kochirma|bank statement/.test(t)) return "bank_statement";
+  if (/первичн|birlamchi|primary/.test(t)) return "primary_docs";
+  if (/сверен|сверк|solishtir|reconcil/.test(t)) return "reconciled";
+  if (/отч[её]т подготовлен|hisobot tayyorlandi|report prepared/.test(t)) return "report_prepared";
+  if (/период закрыт|закрыт период|davr yopil|period closed/.test(t)) return "period_closed";
+  return null;
+}

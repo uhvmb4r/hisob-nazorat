@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ProposalCard, SuggestionCard } from "@/components/assistant";
 import { AuditList, Flash, Hidden, StatusBadge } from "@/components/ui";
+import * as wk from "@/lib/assistant/work";
 import { AppError, type TaskStatus } from "@/lib/domain";
 import { getT, requireCtx } from "@/lib/server";
 import * as s from "@/lib/services";
@@ -38,6 +40,8 @@ export default async function TaskPage({
   const today = s.todayOf(ctx);
   const back = { back: `/tasks/${task.id}`, taskId: task.id };
   const nextAttempt = task.attempt + 1;
+  const proposals = wk.listProposals(ctx, { taskId: task.id });
+  const suggestions = wk.listSuggestions(ctx, { taskId: task.id });
 
   return (
     <div className="page">
@@ -86,6 +90,22 @@ export default async function TaskPage({
               <Hidden values={{ ...back, mode: "keep" }} />
               <button className="btn-secondary">{t("task.recheck.keep")}</button>
             </form>
+          </div>
+        </section>
+      )}
+
+      {proposals.length + suggestions.length > 0 && (
+        <section className="card assistant-box">
+          <h2>
+            {t("asst.onTask")} <span className="tag">{t("assistant.badge")}</span>
+          </h2>
+          <div className="props">
+            {proposals.map((p) => (
+              <ProposalCard key={p.id} p={p} t={t} back={back.back} today={today} showTask={false} />
+            ))}
+            {suggestions.map((x) => (
+              <SuggestionCard key={x.kind} s={x} t={t} back={back.back} showTask={false} />
+            ))}
           </div>
         </section>
       )}

@@ -31,6 +31,7 @@ const browserShims = {
       if (redirect[args.path]) return { path: r(redirect[args.path]) };
       // Страницы импортируют серверные действия относительным путём — подменяем на обёртку.
       if (/^(\.\.?\/)+actions$/.test(args.path) && args.importer.startsWith(r("src/app"))) return { path: r("web/actions.ts") };
+      if (args.path === "@/app/actions") return { path: r("web/actions.ts") };
       return undefined;
     });
   },

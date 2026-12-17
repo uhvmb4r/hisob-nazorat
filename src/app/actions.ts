@@ -8,6 +8,8 @@ import { cookies, headers } from "next/headers";
 import { clearSession, getDb, requireCtx, setSession } from "@/lib/server";
 import { one } from "@/lib/db";
 import * as s from "@/lib/services";
+import * as wk from "@/lib/assistant/work";
+import { IMPORT_FIELDS, type ImportKind, type Mapping } from "@/lib/imports";
 
 const str = (f: FormData, k: string) => {
   const v = f.get(k);
@@ -182,4 +184,59 @@ export async function publishRuleAction(f: FormData) {
       verificationNote: str(f, "verificationNote"),
     }),
   );
+}
+
+// ---- ассистент: импорт файлов, предложения, подсказки
+
+
+export async function uploadImportAction(f: FormData) {
+  const file = f.get("file");
+  const kind = str(f, "kind");
+  let bytes = new Uint8Array();
+  let fileName = "file.csv";
+  if (file && typeof file === "object" && "arrayBuffer" in file) {
+    bytes = new Uint8Array(await file.arrayBuffer());
+    fileName = (file as File).name || fileName;
+  }
+  await act(f, (c) => wk.createImport(c, { kind, fileName, bytes }), { to: (id) => `/imports/${id}` });
+}
+
+export async function sampleImportAction(f: FormData) {
+  await act(f, (c) => wk.createSampleImport(c, str(f, "kind")), { to: (id) => `/imports/${id}` });
+}
+
+export async function processImportAction(f: FormData) {
+  const id = str(f, "id");
+  await act(f, (c) => {
+    const kind = wk.getImport(c, id).kind as ImportKind;
+    const mapping: Mapping = {};
+    for (const field of IMPORT_FIELDS[kind].fields) {
+      const v = str(f, `map_${field}`);
+      mapping[field] = v === "" ? null : Number(v);
+    }
+    return wk.processImport(c, id, mapping);
+  });
+}
+
+export async function applyProposalAction(f: FormData) {
+  await act(f, (c) =>
+    wk.applyProposal(c, str(f, "id"), {
+      date: str(f, "date") || undefined,
+      reference: f.has("reference") ? str(f, "reference") : undefined,
+      reason: str(f, "reason") || undefined,
+      portalChecked: bool(f, "portalChecked"),
+    }),
+  );
+}
+
+export async function dismissProposalAction(f: FormData) {
+  await act(f, (c) => wk.dismissProposal(c, str(f, "id")));
+}
+
+export async function applySuggestionAction(f: FormData) {
+  await act(f, (c) => wk.applySuggestion(c, str(f, "kind"), str(f, "taskId")));
+}
+
+export async function applySafeSuggestionsAction(f: FormData) {
+  await act(f, (c) => wk.applySafeSuggestions(c));
 }

@@ -25,8 +25,15 @@ export function Hidden({ values }: { values: Record<string, string> }) {
 
 const str = (v: unknown) => (v == null ? "" : String(v));
 
-/** Человекочитаемая суть изменения из журнала. */
+/** Человекочитаемая суть изменения из журнала; действия по подсказке ассистента помечены источником. */
 export function auditText(a: AuditRow, t: Translator): string {
+  const d = a.details as Record<string, unknown>;
+  const text = auditCore(a, t);
+  if (d.via !== "assistant") return text;
+  return `${text} ${d.source ? t("audit.via.file", { file: str(d.source) }) : t("audit.via")}`;
+}
+
+function auditCore(a: AuditRow, t: Translator): string {
   const d = a.details as Record<string, unknown>;
   const date = (v: unknown) => (v ? formatDate(String(v)) : t("due.needsCheck"));
   switch (a.action) {
@@ -78,6 +85,12 @@ export function auditText(a: AuditRow, t: Translator): string {
         version: str(d.version),
         state: t(d.verified ? "rules.verified" : "rules.unverified"),
       });
+    case "task.data_requested":
+      return t(d.reminder ? "audit.task.reminder" : "audit.task.data_requested");
+    case "import.uploaded":
+      return t("audit.import.uploaded", { file: str(d.file), rows: str(d.rows) });
+    case "import.processed":
+      return t("audit.import.processed", { file: str(d.file), matched: str(d.matched), ticked: str(d.ticked), proposals: str(d.proposals) });
     default:
       return t("audit.unknown", { action: a.action });
   }

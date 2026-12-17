@@ -14,6 +14,7 @@ import {
   TASK_STATUSES,
   TAX_PROFILES,
   TRANSITIONS,
+  inferAutoKey,
   resolveOfficialDue,
   type MissingReason,
   type Role,
@@ -49,7 +50,7 @@ export function getMe(c: Ctx): Me {
   return { userId: c.userId, name: m!.user_name, role: m!.role, workspaceId: c.workspaceId, workspaceName: m!.workspace_name };
 }
 
-function requireManager(c: Ctx): Me {
+export function requireManager(c: Ctx): Me {
   const me = getMe(c);
   if (me.role !== "manager") fail("forbidden", "err.manager_only");
   return me;
@@ -66,7 +67,7 @@ export type CompanyRow = {
   created_at: string;
 };
 
-function accessibleCompany(c: Ctx, role: Role, companyId: string): CompanyRow | undefined {
+export function accessibleCompany(c: Ctx, role: Role, companyId: string): CompanyRow | undefined {
   const co = one<CompanyRow>(c.db, "SELECT * FROM companies WHERE id = ? AND workspace_id = ?", companyId, c.workspaceId);
   if (!co) return undefined;
   if (role === "manager") return co;
@@ -104,7 +105,7 @@ export type TaskRow = {
   updated_at: string;
 };
 
-function requireTask(c: Ctx, taskId: string) {
+export function requireTask(c: Ctx, taskId: string) {
   const me = getMe(c);
   const t = one<TaskRow>(c.db, "SELECT * FROM report_tasks WHERE id = ? AND workspace_id = ?", taskId, c.workspaceId);
   if (!t) fail("not_found", "err.not_found");
@@ -113,7 +114,7 @@ function requireTask(c: Ctx, taskId: string) {
   return { me, t: t!, co: co! };
 }
 
-function audit(c: Ctx, e: { companyId?: string | null; taskId?: string | null; action: string; details?: Row }) {
+export function audit(c: Ctx, e: { companyId?: string | null; taskId?: string | null; action: string; details?: Row }) {
   run(
     c.db,
     `INSERT INTO audit_events (id, workspace_id, company_id, task_id, actor_id, at, action, details) VALUES (?,?,?,?,?,?,?,?)`,
@@ -282,7 +283,7 @@ export function unassignAccountant(c: Ctx, companyId: string, userId: string) {
   });
 }
 
-function validateAssignee(c: Ctx, companyId: string, userId: string): Member {
+export function validateAssignee(c: Ctx, companyId: string, userId: string): Member {
   const m = one<Member>(
     c.db,
     `SELECT u.id, u.name, u.email, m.role FROM memberships m JOIN users u ON u.id = m.user_id WHERE m.workspace_id = ? AND m.user_id = ?`,
@@ -297,7 +298,7 @@ function validateAssignee(c: Ctx, companyId: string, userId: string): Member {
 
 // ---------------------------------------------------------------- правила
 
-function currentRule(c: Ctx, ruleKey: string): RuleVersion | undefined {
+export function currentRule(c: Ctx, ruleKey: string): RuleVersion | undefined {
   return one<RuleVersion>(
     c.db,
     "SELECT * FROM rule_versions WHERE workspace_id = ? AND rule_key = ? AND superseded_by IS NULL",
@@ -540,7 +541,11 @@ export function createTask(c: Ctx, input: CreateTaskInput): string {
       input.internalDue, res?.date ?? null, res?.date ? "rule" : null, rule?.id ?? null, sourceUrl, portalKey, c.userId, at, at,
     );
     checklist.forEach((text, i) =>
-      run(c.db, "INSERT INTO checklist_items (id, task_id, position, text) VALUES (?,?,?,?)", randomUUID(), id, i + 1, text),
+      run(
+        c.db,
+        "INSERT INTO checklist_items (id, task_id, position, text, auto_key) VALUES (?,?,?,?,?)",
+        randomUUID(), id, i + 1, text, inferAutoKey(text),
+      ),
     );
     audit(c, {
       companyId: co.id,
@@ -638,7 +643,10 @@ export function getTask(c: Ctx, taskId: string) {
   };
 }
 
-export function toggleChecklistItem(c: Ctx, taskId: string, itemId: string, done: boolean) {
+/** meta.via — действие выполнено ассистентом/по файлу (попадает в журнал вместе с источником). */
+export type ActionMeta = { via?: "assistant"; source?: string };
+
+export function toggleChecklistItem(c: Ctx, taskId: string, itemId: string, done: boolean, meta: ActionMeta = {}) {
   const { t } = requireTask(c, taskId);
   const item = one<{ id: string; text: string; done: number }>(c.db, "SELECT id, text, done FROM checklist_items WHERE id = ? AND task_id = ?", itemId, t.id);
   if (!item) fail("not_found", "err.not_found");
@@ -650,7 +658,7 @@ export function toggleChecklistItem(c: Ctx, taskId: string, itemId: string, done
       done, done ? c.userId : null, done ? nowIso(c) : null, itemId,
     );
     run(c.db, "UPDATE report_tasks SET updated_at = ? WHERE id = ?", nowIso(c), t.id);
-    audit(c, { companyId: t.company_id, taskId: t.id, action: "task.checklist", details: { text: item!.text, done } });
+    audit(c, { companyId: t.company_id, taskId: t.id, action: "task.checklist", details: { text: item!.text, done, ...meta } });
   });
 }
 
@@ -660,7 +668,7 @@ export function addChecklistItem(c: Ctx, taskId: string, text: string) {
   if (!value) fail("validation", "err.text_required");
   const pos = (one<{ p: number | null }>(c.db, "SELECT MAX(position) AS p FROM checklist_items WHERE task_id = ?", t.id)?.p ?? 0) + 1;
   tx(c.db, () => {
-    run(c.db, "INSERT INTO checklist_items (id, task_id, position, text) VALUES (?,?,?,?)", randomUUID(), t.id, pos, value);
+    run(c.db, "INSERT INTO checklist_items (id, task_id, position, text, auto_key) VALUES (?,?,?,?,?)", randomUUID(), t.id, pos, value, inferAutoKey(value));
     audit(c, { companyId: t.company_id, taskId: t.id, action: "task.checklist_added", details: { text: value } });
   });
 }
@@ -676,14 +684,14 @@ export type StatusPayload = {
   reason?: string;
 };
 
-export function changeStatus(c: Ctx, taskId: string, to: TaskStatus, p: StatusPayload = {}) {
+export function changeStatus(c: Ctx, taskId: string, to: TaskStatus, p: StatusPayload = {}, meta: ActionMeta = {}) {
   const { t } = requireTask(c, taskId);
   if (!(TASK_STATUSES as readonly string[]).includes(to)) fail("validation", "err.status_invalid");
   if (!TRANSITIONS[t.status].includes(to)) fail("conflict", "err.transition_not_allowed");
   const today = todayOf(c);
   const at = nowIso(c);
   const set: Row = { status: to, updated_at: at };
-  const details: Row = { from: t.status, to };
+  const details: Row = { from: t.status, to, ...meta };
   let attempt = t.attempt;
   let evidence: Row | null = null;
 

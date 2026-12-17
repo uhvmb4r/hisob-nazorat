@@ -148,4 +148,60 @@ CREATE INDEX idx_audit_ws ON audit_events(workspace_id, at);
 CREATE INDEX idx_audit_task ON audit_events(task_id);
 `,
   },
+  {
+    id: "002_imports_assistant",
+    sql: `
+-- Ключ для автоотметки пункта чек-листа по данным из 1С (bank_statement, primary_docs, reconciled, report_prepared, period_closed).
+ALTER TABLE checklist_items ADD COLUMN auto_key TEXT;
+-- lower() в SQLite понимает только латиницу, поэтому кириллица — в обоих регистрах.
+UPDATE checklist_items SET auto_key = CASE
+  WHEN text LIKE '%выписк%' OR text LIKE '%Выписк%' OR lower(text) LIKE '%koʻchirma%' OR lower(text) LIKE '%ko''chirma%' OR lower(text) LIKE '%bank statement%' THEN 'bank_statement'
+  WHEN text LIKE '%первичн%' OR text LIKE '%Первичн%' OR lower(text) LIKE '%birlamchi%' THEN 'primary_docs'
+  WHEN text LIKE '%сверен%' OR text LIKE '%Сверен%' OR text LIKE '%сверк%' OR text LIKE '%Сверк%' OR lower(text) LIKE '%solishtir%' THEN 'reconciled'
+  WHEN text LIKE '%тчёт подготовлен%' OR text LIKE '%тчет подготовлен%' OR lower(text) LIKE '%hisobot tayyorlandi%' THEN 'report_prepared'
+  WHEN text LIKE '%ериод закрыт%' OR lower(text) LIKE '%davr yopil%' THEN 'period_closed'
+  ELSE NULL END;
+
+-- Загруженные файлы (выгрузка из 1С, реестр отчётов с портала/оператора ЭДО).
+CREATE TABLE import_batches (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+  kind TEXT NOT NULL CHECK (kind IN ('onec_readiness', 'report_statuses')),
+  file_name TEXT NOT NULL,
+  headers TEXT NOT NULL,
+  rows TEXT NOT NULL,
+  mapping TEXT,
+  status TEXT NOT NULL CHECK (status IN ('uploaded', 'processed')),
+  result TEXT,
+  uploaded_by TEXT NOT NULL REFERENCES users(id),
+  uploaded_at TEXT NOT NULL,
+  processed_at TEXT
+);
+CREATE INDEX idx_import_ws ON import_batches(workspace_id, uploaded_at);
+
+-- Сохранённое сопоставление колонок для каждого вида файла.
+CREATE TABLE import_mappings (
+  workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+  kind TEXT NOT NULL,
+  mapping TEXT NOT NULL,
+  PRIMARY KEY (workspace_id, kind)
+);
+
+-- Предложения ассистента, основанные на загруженных файлах. Применяет только человек.
+CREATE TABLE assistant_proposals (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+  company_id TEXT NOT NULL REFERENCES companies(id),
+  task_id TEXT NOT NULL REFERENCES report_tasks(id),
+  batch_id TEXT REFERENCES import_batches(id),
+  kind TEXT NOT NULL CHECK (kind IN ('mark_submitted', 'confirm_accepted', 'mark_rejected', 'request_data')),
+  payload TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('open', 'applied', 'dismissed', 'superseded')),
+  created_at TEXT NOT NULL,
+  decided_by TEXT REFERENCES users(id),
+  decided_at TEXT
+);
+CREATE INDEX idx_proposals_task ON assistant_proposals(task_id, status);
+`,
+  },
 ];

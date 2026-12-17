@@ -33,6 +33,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <NavLinks
               items={[
                 { href: "/", label: t("nav.queue") },
+                { href: "/assistant", label: t("nav.assistant") },
+                { href: "/imports", label: t("nav.imports") },
                 { href: "/companies", label: t("nav.companies") },
                 { href: "/rules", label: t("nav.rules") },
                 { href: "/help", label: t("nav.help") },

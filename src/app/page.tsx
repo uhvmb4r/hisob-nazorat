@@ -3,6 +3,7 @@ import { ASSISTANT_INTENTS, LocalAssistant, buildFacts, type AssistantIntent } f
 import { AuditList, Flash, StatusBadge } from "@/components/ui";
 import { getT, requireCtx } from "@/lib/server";
 import * as s from "@/lib/services";
+import { assistantCounts } from "@/lib/assistant/work";
 import { formatDate, formatPeriod } from "@/lib/time";
 
 type SP = Record<string, string | undefined>;
@@ -20,6 +21,8 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
   const companies = s.listCompanies(ctx);
   const members = s.listMembers(ctx);
   const recent = s.listRecentAudit(ctx, 8);
+  const work = assistantCounts(ctx);
+  const workTotal = work.official + work.safe + work.requests + work.review;
 
   const href = (patch: SP) => {
     const q = new URLSearchParams();
@@ -188,6 +191,23 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
         </section>
 
         <aside className="side">
+          <section className="card assistant-work">
+            <h2>{t("asst.title")}</h2>
+            {workTotal ? (
+              <ul className="small work-list">
+                {work.official > 0 && <li>{t("asst.q.official")} <strong>{work.official}</strong></li>}
+                {work.safe > 0 && <li>{t("asst.q.safe")} <strong>{work.safe}</strong></li>}
+                {work.requests > 0 && <li>{t("asst.q.requests")} <strong>{work.requests}</strong></li>}
+                {work.review > 0 && <li>{t("asst.q.review")} <strong>{work.review}</strong></li>}
+              </ul>
+            ) : (
+              <p className="muted small">{t("asst.q.none")}</p>
+            )}
+            <div className="row-form">
+              <Link href="/assistant" className="btn-primary">{t("asst.q.open")}</Link>
+              <Link href="/imports" className="btn-secondary">{t("asst.q.import")}</Link>
+            </div>
+          </section>
           <section className="card assistant">
             <h2>
               {t("assistant.title")} <span className="tag">{t("assistant.badge")}</span>

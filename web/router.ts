@@ -8,17 +8,24 @@ const listeners = new Set<() => void>();
 export const currentPath = () => path;
 export const subscribe = (fn: () => void) => (listeners.add(fn), () => listeners.delete(fn));
 
-const NAMES: Record<string, string> = { "/": "queue", "/companies": "companies", "/rules": "rules", "/help": "help", "/login": "login" };
+const NAMES: Record<string, string> = {
+  "/": "queue", "/companies": "companies", "/rules": "rules", "/help": "help", "/login": "login",
+  "/assistant": "assistant", "/imports": "imports",
+};
 
 export function pathToHash(p: string): string {
   const pathname = p.split("?")[0];
   const m = /^\/tasks\/([A-Za-z0-9-]+)$/.exec(pathname);
-  return m ? `task-${m[1]}` : NAMES[pathname] ?? "queue";
+  if (m) return `task-${m[1]}`;
+  const imp = /^\/imports\/([A-Za-z0-9-]+)$/.exec(pathname);
+  if (imp) return `import-${imp[1]}`;
+  return NAMES[pathname] ?? "queue";
 }
 
 export function hashToPath(hash: string): string {
   const h = hash.replace(/^#/, "");
   if (h.startsWith("task-")) return `/tasks/${h.slice(5)}`;
+  if (h.startsWith("import-")) return `/imports/${h.slice(7)}`;
   const entry = Object.entries(NAMES).find(([, n]) => n === h);
   return entry ? entry[0] : "/";
 }
