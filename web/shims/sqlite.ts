@@ -51,7 +51,10 @@ export class DatabaseSync {
     };
   }
   export() {
-    return this.raw.export();
+    // sql.js переоткрывает базу при export() и сбрасывает PRAGMA — включаем внешние ключи обратно.
+    const bytes = this.raw.export();
+    this.raw.exec("PRAGMA foreign_keys = ON;");
+    return bytes;
   }
   close() {
     this.raw.close();

@@ -47,7 +47,25 @@ async function decode(b64: string): Promise<Uint8Array> {
   return pipe(z, new DecompressionStream("gzip"));
 }
 
-type Saved = { v: 1; savedAt: string; data: string };
+/** data — gzip+base64 (копия в аккаунте); raw — base64 без сжатия (копия в браузере, пишется синхронно). */
+type Saved = { v: 1; savedAt: string; data?: string; raw?: string };
+
+function toB64(bytes: Uint8Array): string {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function fromB64(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function bytesOf(saved: Saved): Promise<Uint8Array> {
+  if (saved.raw) return fromB64(saved.raw);
+  if (saved.data) return decode(saved.data);
+  throw new Error("empty save");
+}
 const LOCAL = "hisob-nazorat:db";
 
 export type StorageMode = "account" | "browser" | "memory";
@@ -83,12 +101,14 @@ export async function loadInitial() {
     const raw = localStorage.getItem(LOCAL);
     if (raw) {
       const saved = JSON.parse(raw) as Saved;
-      db = open(await decode(saved.data));
+      db = open(await bytesOf(saved));
       localSavedAt = saved.savedAt;
       setMode("browser");
       return;
     }
-  } catch {}
+  } catch (e) {
+    console.error("Не удалось открыть сохранённую копию демо, создаю новую", e);
+  }
   db = fresh();
   try {
     localStorage.setItem("hisob-nazorat:probe", "1");
@@ -132,22 +152,29 @@ export async function connectAccountStorage(): Promise<boolean> {
 
 let timer: ReturnType<typeof setTimeout> | null = null;
 let chain: Promise<unknown> = Promise.resolve();
-/** Сохраняем после действия пользователя (с небольшой задержкой, одна запись за раз). */
+/**
+ * После каждого действия: копия в браузере пишется сразу (синхронно — переживёт перезагрузку
+ * и закрытие вкладки сразу после клика), копия в аккаунте — с небольшой задержкой, одна запись за раз.
+ */
 export function scheduleSave() {
+  if (!db) return;
+  const savedAt = new Date().toISOString();
+  const bytes = db.export();
+  localSavedAt = savedAt;
+  try {
+    localStorage.setItem(LOCAL, JSON.stringify({ v: 1, savedAt, raw: toB64(bytes) } satisfies Saved));
+  } catch (e) {
+    console.error("Не удалось сохранить демо в браузере", e);
+  }
+  if (!remoteDoc) return;
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => {
-    chain = chain.then(saveNow).catch(() => {});
+    chain = chain.then(() => saveRemote(savedAt, bytes)).catch((e) => console.error("Не удалось сохранить демо в аккаунте", e));
   }, 400);
 }
 
-async function saveNow() {
-  if (!db) return;
-  const rec: Saved = { v: 1, savedAt: new Date().toISOString(), data: await encode(db.export()) };
-  localSavedAt = rec.savedAt;
-  try {
-    localStorage.setItem(LOCAL, JSON.stringify(rec));
-  } catch {}
-  if (remoteDoc) await remoteDoc.set(rec);
+async function saveRemote(savedAt: string, bytes: Uint8Array) {
+  if (remoteDoc) await remoteDoc.set({ v: 1, savedAt, data: await encode(bytes) });
 }
 
 /** «Сбросить демо»: новые вымышленные данные с датами от сегодняшнего дня. */

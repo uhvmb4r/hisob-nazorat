@@ -59,6 +59,14 @@ npm run build:web
 Результат лежит в `web/dist/` (`index.html`, `app.js`, `app.css`). Для локальной проверки без интернета:
 `node web/build.mjs --local-sqljs` кладёт копию sql.js рядом.
 
+## Публикация на GitHub Pages
+
+`.github/workflows/pages.yml` при каждом push в `main` прогоняет тесты, собирает браузерную версию и
+публикует `web/dist` на GitHub Pages: `https://<владелец>.github.io/hisob-nazorat/`.
+Один раз включить: Settings → Pages → Source: **GitHub Actions**. Для приватного репозитория Pages
+доступны только на платных планах GitHub; на бесплатном — сделать репозиторий публичным.
+GitHub Pages не поддерживает свои заголовки, поэтому правила безопасности продублированы в `<meta>` страницы.
+
 ## Публикация на Netlify
 
 Браузерная версия — статический сайт; `netlify.toml` уже настроен (сборка `npm run build:web`, каталог
