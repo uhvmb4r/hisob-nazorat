@@ -25,6 +25,9 @@
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      "@real-actions": [
+        "./src/app/actions.ts"
       ]
     }
   },
