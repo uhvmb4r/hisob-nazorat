@@ -14,7 +14,7 @@ Russian technical details are in [README.md](../README.md); the 1C file format i
 |---|---|
 | Source code | https://github.com/uhvmb4r/hisob-nazorat (branch `main`) |
 | Demo on claude.ai (only you can open it; data saved in your Claude account) | https://claude.ai/artifact/Mo32omhBBRgWwpq5ufTvZr |
-| Public web demo (GitHub Pages, after it is enabled — see §6) | https://uhvmb4r.github.io/hisob-nazorat/ |
+| Public web demo (GitHub Pages, updates on every push to `main`) | https://uhvmb4r.github.io/hisob-nazorat/ |
 | Telegram bot | runs from the same code: `npm run bot` (see §5) |
 
 There are **two ways the app runs**:
@@ -169,12 +169,11 @@ stored on servers in Uzbekistan — check with a lawyer first. Messages to Teleg
 
 ## 6. Publish the web demo
 
-**GitHub Pages (automatic on every push to `main`).** The workflow `.github/workflows/pages.yml` runs the
-tests, builds and publishes. It needs Pages enabled once:
-Settings → Pages → Source: **GitHub Actions**.
-GitHub Pages works for **private** repositories only on paid plans (GitHub Pro / Team).
-On the free plan, either make the repository public (Settings → General → Danger Zone → Change visibility)
-or use Netlify. After enabling, re-run the last workflow in the **Actions** tab, or just push any change.
+**GitHub Pages — live at https://uhvmb4r.github.io/hisob-nazorat/.** On every push to `main` the workflow
+`.github/workflows/pages.yml` runs the tests, builds and publishes (about 1 minute; progress in the **Actions** tab).
+If tests fail, nothing is published and the old version stays online.
+The repository is public (GitHub Pages needs that on the free plan). If you make it private again, the site stops
+updating unless you move to a paid plan or switch to Netlify.
 
 **Netlify.** `netlify.toml` is ready.
 - Automatic: Netlify → Add new site → Import an existing project → GitHub → `hisob-nazorat` → Deploy.

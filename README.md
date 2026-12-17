@@ -62,7 +62,7 @@ npm run build:web
 ## Публикация на GitHub Pages
 
 `.github/workflows/pages.yml` при каждом push в `main` прогоняет тесты, собирает браузерную версию и
-публикует `web/dist` на GitHub Pages: `https://<владелец>.github.io/hisob-nazorat/`.
+публикует `web/dist` на GitHub Pages: https://uhvmb4r.github.io/hisob-nazorat/
 Один раз включить: Settings → Pages → Source: **GitHub Actions**. Для приватного репозитория Pages
 доступны только на платных планах GitHub; на бесплатном — сделать репозиторий публичным.
 GitHub Pages не поддерживает свои заголовки, поэтому правила безопасности продублированы в `<meta>` страницы.
